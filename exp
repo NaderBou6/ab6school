@@ -1,0 +1,86 @@
+ممتاز. هذه **الهندسة الكلية** لنظامك كما هي في المشروع الحالي (Frontend / Backend) مع الربط بينهما:
+
+**1) الصورة العامة (Architecture Overview)**
+- الواجهة: React SPA داخل Laravel (ملف رئيسي `resources/js/AcademyApp.jsx`).
+- الخادم: Laravel API (`routes/api.php`) + مصادقة Sanctum + Middleware أدوار.
+- العرض الأول: Laravel يعرض صفحة Blade واحدة `resources/views/app.blade.php`، ثم React يتولى كل الصفحات داخليًا.
+- كل طلبات البيانات من React تذهب إلى `/api/...` عبر Axios (`resources/js/lib/api.js`).
+
+**2) Frontend (React)**
+- نقطة البداية:
+  - `resources/js/app.jsx` → يعمل mount لـ `AcademyApp`.
+  - `resources/views/app.blade.php` فيه `<div id="app">`.
+- الصفحة الرئيسية المنطقية:
+  - `AcademyApp.jsx` يحتوي:
+    - حالة تسجيل الدخول (token, user).
+    - تحديد الدور (admin/teacher/student).
+    - التنقل بين الصفحات حسب الدور.
+    - إدارة المودالات CRUD.
+- الصفحات حسب الدور:
+  - Admin: Dashboard, Students, Teachers, Classrooms, Classes, Reports.
+  - Teacher: Dashboard, Classes, Lessons.
+  - Student: Dashboard, Classes, Lessons.
+- صفحة التقارير:
+  - `resources/js/components/AdminReportsSection.jsx` تعرض فلاتر + كروت + جداول + رسومات.
+
+**3) Backend (Laravel)**
+- Routing:
+  - `routes/web.php`: أي مسار غير API يرجع نفس SPA view.
+  - `routes/api.php`: كل REST endpoints.
+- الأمان والصلاحيات:
+  - `auth:sanctum` للمستخدم المسجل.
+  - middleware `role` (من `app/Http/Middleware/EnsureUserRole.php`) لتقييد الوصول حسب الدور.
+- Controllers الأساسية:
+  - `AuthController`: login / me / logout / change-password.
+  - `DashboardController`: بيانات Dashboard حسب الدور.
+  - `StudentController`, `TeacherController`, `ClassroomController`, `ClassController`: CRUD والإدارة الأكاديمية.
+  - `LearningContentController`: وحدات/دروس/تمارين/ترتيب/رفع ملفات/مفضلة.
+  - `ReportController`: التحليلات والتقارير.
+  - `CommentController`: تعليقات الطلاب.
+
+**4) قاعدة البيانات (Domain Model)**
+- الجداول الأساسية:
+  - users, students, teachers, school_classes, classrooms.
+  - class_enrollments, class_sessions, session_attendance.
+  - units, subunits, sections, lessons, exercises.
+  - payments, comments, favorites.
+- العلاقات:
+  - User يرتبط بـ Student أو Teacher.
+  - SchoolClass يرتبط بـ Teacher/Classroom وبه enrollments/sessions/units.
+  - Section يحتوي Lessons وExercises.
+  - Lesson/Exercise يدعمان ملفات ومحتوى وحلول/فيديو حل بحسب تصميمك الحالي.
+
+**5) كيف يتم الربط Frontend ↔ Backend**
+- React يستخدم Axios client موحد:
+  - `baseURL = /api`
+  - يرسل Bearer token بعد login.
+- تسلسل العمل:
+  1) Login → `POST /api/login`
+  2) حفظ token في الواجهة.
+  3) جلب المستخدم الحالي → `GET /api/me`
+  4) جلب dashboard → `GET /api/dashboard`
+  5) عند اختيار صف/قسم: طلبات `GET /api/classes/{id}` وطلبات المحتوى.
+  6) عند الإضافة/التعديل/الحذف: POST/PUT/DELETE إلى endpoints المحتوى ثم تحديث الحالة في React.
+- رفع الملفات:
+  - الواجهة ترسل `FormData` إلى endpoints الدروس/التمارين.
+  - Laravel يستقبل ويخزن الملف على disk `public` ثم يرجع URL للاستعمال.
+
+**6) خريطة مختصرة: صفحة ↔ Endpoint**
+- Login page → `POST /api/login`
+- Dashboard → `GET /api/dashboard`
+- Students/Teachers/Classrooms/Classes (Admin) → `apiResource` في `routes/api.php`
+- Lessons/Exercises/Units/Sections (Teacher/Admin) → endpoints `LearningContentController`
+- Reports (Admin) → endpoints `ReportController`
+- Comments/Favorites (Student) → `CommentController` + favorites routes
+
+**7) ملاحظة مهمة على أخطاء 422 التي ظهرت عندك**
+- 422 يعني Validation فشل (الـ backend رفض الحقول المرسلة).
+- إذًا الربط موجود، لكن payload من React لا يطابق قواعد Laravel (اسم حقل ناقص/صيغة ملف/حقل مطلوب).
+
+إذا تريد، الخطوة التالية أعطيك **توثيق كامل على شكل جدول**:
+- كل Endpoint
+- الحقول المطلوبة Request
+- شكل Response
+- الصفحة التي تستخدمه في React
+- الأخطاء المتوقعة (خصوصًا 422) وكيف إصلاحها بسرعة.
+

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="ab6-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6d5df6"/>
+      <stop offset="100%" stop-color="#1f2a44"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#ab6-grad)"/>
+  <circle cx="96" cy="32" r="10" fill="#ffb84d"/>
+  <text x="64" y="78" text-anchor="middle" font-family="Arial, sans-serif" font-size="46" font-weight="700" fill="#ffffff">AB6</text>
+</svg>
